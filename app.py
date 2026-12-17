@@ -14,7 +14,13 @@ import market
 from database import get_db
 from insights import analyze_trades, make_scenario, portfolio_notes
 from learning import QUIZ_QUESTIONS, learning_progress, check_answers
-from research import PERIODS, price_history, research_stats
+from research import (
+    PERIODS,
+    price_history,
+    research_stats,
+    simulation_results,
+    simulation_stats,
+)
 from trading import (
     COMMISSION_RATE,
     TradeError,
@@ -321,7 +327,13 @@ def analytics(request: Request):
         days = 365
     if days not in PERIODS:
         days = 365
-    return show_page(request, "analytics.html", stats=research_stats(days), periods=PERIODS)
+    return show_page(
+        request,
+        "analytics.html",
+        stats=research_stats(days),
+        simulation=simulation_stats(),
+        periods=PERIODS,
+    )
 
 
 @app.get("/analytics/price.png")
@@ -333,6 +345,14 @@ def stats_chart(request: Request):
     history = price_history(days)
     return Response(
         content=charts.research_chart(history), media_type="image/png"
+    )
+
+
+@app.get("/analytics/simulation.png")
+def simulation_chart():
+    results = simulation_results()
+    return Response(
+        content=charts.simulation_chart(results), media_type="image/png"
     )
 
 

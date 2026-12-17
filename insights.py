@@ -15,7 +15,7 @@ def analyze_trades(trades):
     closed_sales = []
     assets = {}
 
-    # Идём от старой сделки к новой, чтобы правильно восстановить себестоимость.
+    # идём от старой сделки к новой, чтобы восстановить себестоимость
     for trade in sorted(trades, key=lambda item: item["id"]):
         symbol = trade["symbol"]
         position = positions.setdefault(symbol, {"quantity": 0.0, "cost": 0.0})
@@ -45,11 +45,11 @@ def analyze_trades(trades):
         if owned <= 0:
             continue
         quantity = min(quantity, owned)
-        # Себестоимость проданной части равна средней стоимости одной монеты.
+        # себестоимость проданной части равна средней цене монеты
         average_cost = position["cost"] / owned
         cost_basis = average_cost * quantity
         proceeds = trade["total"] - trade["fee"]
-        # Прибыль/убыток после продажи: фактическое зачисление минус себестоимость.
+        # результат продажи равен зачислению минус себестоимость
         result = proceeds - cost_basis
         asset["realized_result"] += result
         closed_sales.append({

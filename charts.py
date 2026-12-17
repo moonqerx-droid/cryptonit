@@ -60,3 +60,38 @@ def research_chart(market):
     fig.tight_layout()
     return chart_png(fig)
 
+
+def simulation_chart(results):
+    profits = results["profit_percent"]
+    average_profit = profits.mean()
+    median_profit = profits.median()
+    buy_hold = results["buy_and_hold_profit_percent"].mean()
+
+    fig, ax = plt.subplots(figsize=(9, 3.5))
+    ax.hist(profits, bins=25, color="#276EF1", edgecolor="white")
+    ax.axvline(0, color="#333333", linewidth=1, label="Нулевой результат")
+    ax.axvline(
+        average_profit,
+        color="#E4572E",
+        linestyle="--",
+        label=f"Среднее {average_profit:.2f}%",
+    )
+    ax.axvline(
+        median_profit,
+        color="#15A675",
+        linestyle=":",
+        label=f"Медиана {median_profit:.2f}%",
+    )
+    ax.axvline(
+        buy_hold,
+        color="#7B61FF",
+        linestyle="-.",
+        label=f"Купить и держать: {buy_hold:.2f}%",
+    )
+    ax.set_title("Доходность виртуальных участников")
+    ax.set_xlabel("Результат, %")
+    ax.set_ylabel("Число участников")
+    ax.legend()
+    fig.tight_layout()
+    return chart_png(fig)
+

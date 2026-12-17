@@ -4,7 +4,7 @@
 <section class="page-heading">
   <div>
     <h1>Портфель</h1>
-    <p>Баланс, свободные деньги и все купленные активы на одном экране.</p>
+    <p>Виртуальные рубли и стоимость купленных активов.</p>
   </div>
   <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('confirm_reset') }}">Сбросить счёт</a>
 </section>
@@ -41,7 +41,7 @@
       <span class="portfolio-coin" style="--coin-color: {{ position.color }}">{{ position.symbol[0] }}</span>
       <div>
         <b>{{ position.name }} <span>{{ position.symbol }}</span></b>
-        <small>{{ position.quantity|coin }} {{ position.symbol }} · средняя цена {{ position.average_price|money }}</small>
+        <small>{{ position.quantity|coin }} {{ position.symbol }}, средняя цена {{ position.average_price|money }}</small>
       </div>
       <div class="portfolio-asset-value">
         <b>{{ position.value|money }}</b>
@@ -57,5 +57,5 @@
   {% endif %}
 </section>
 
-<p class="portfolio-note">Общий баланс = свободные рубли + стоимость криптовалюты по текущим ценам. Результат считается от начальных 100 000 ₽. Котировки: {{ market_data.source }}.</p>
+<p class="portfolio-note">Общий баланс складывается из свободных рублей и текущей стоимости криптовалюты. Результат считается от начальных 100 000 ₽. Источник котировок: {{ 'CoinGecko' if market_data.is_live else 'учебные данные' }}.</p>
 {% endblock %}

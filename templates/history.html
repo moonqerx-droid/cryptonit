@@ -3,11 +3,10 @@
 {% block content %}
 <section class="page-heading">
   <div>
-    <div class="eyebrow">ЖУРНАЛ ОПЕРАЦИЙ</div>
     <h1>История сделок</h1>
-    <p>Каждая операция хранит цену на момент сделки и уплаченную комиссию.</p>
+    <p>Цена и комиссия для каждой сделки.</p>
   </div>
-  {% if trades %}<a class="btn btn-outline-light btn-sm" href="{{ url_for('export_trades') }}">Скачать CSV <span>↓</span></a>{% endif %}
+  {% if trades %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('export_trades') }}">Скачать CSV</a>{% endif %}
 </section>
 
 <form class="filter-bar" method="get">
@@ -65,7 +64,6 @@
   </div>
   {% else %}
   <div class="empty-state">
-    <div class="empty-symbol">∅</div>
     <h2>Операций пока нет</h2>
     <p>{% if selected_symbol or selected_side %}Попробуйте изменить фильтры.{% else %}Откройте терминал и совершите первую виртуальную покупку.{% endif %}</p>
     {% if not selected_symbol and not selected_side %}<a class="btn btn-light btn-sm" href="{{ url_for('home') }}">Перейти в терминал</a>{% endif %}

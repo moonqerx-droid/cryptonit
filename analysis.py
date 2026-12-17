@@ -17,9 +17,7 @@ def load_data():
     market = pd.read_csv(DATA / "crypto_market_data.csv", parse_dates=["date"])
     traders = pd.read_csv(DATA / "crypto_simulation_results.csv")
     market = market.sort_values("date").reset_index(drop=True)
-    market["drawdown_percent"] = (
-        market["price_index"] / market["price_index"].cummax() - 1
-    ) * 100
+    market["drawdown_percent"] = (market["price_index"] / market["price_index"].cummax() - 1) * 100
     return market, traders
 
 
@@ -66,6 +64,8 @@ def get_metrics(market, traders):
 
 def make_summary(metrics):
     m = metrics
+
+# выводы по учебным данным
     return f"""АНАЛИЗ CRYPTONIT — УЧЕБНЫЕ СИНТЕТИЧЕСКИЕ ДАННЫЕ
 
 Объём данных
@@ -159,12 +159,10 @@ def make_charts(market, traders):
         traders["underperformed_buy_and_hold"], "#E4572E", "#15A675"
     )
     ax.scatter(traders["trades_count"], profits, c=colors, alpha=0.65, s=24)
-    ax.axhline(
-        traders["buy_and_hold_profit_percent"].iloc[0],
+    ax.axhline(traders["buy_and_hold_profit_percent"].iloc[0],
         color="#276EF1",
         linestyle="--",
-        label="Buy and Hold",
-    )
+        label="Buy and Hold")
     ax.axhline(0, color="#333333", linewidth=0.8)
     ax.set_title("Сделки и результат участников")
     ax.set_xlabel("Количество сделок")
@@ -174,8 +172,7 @@ def make_charts(market, traders):
     fig.text(
         0.5, 0.01,
         "Синтетические учебные данные; графики не описывают реальный рынок.",
-        ha="center", fontsize=9,
-    )
+        ha="center", fontsize=9)
     fig.tight_layout(rect=[0, 0.035, 1, 0.95])
     fig.savefig(OUT / "cryptonit_analysis.png", dpi=180, bbox_inches="tight")
     plt.close(fig)

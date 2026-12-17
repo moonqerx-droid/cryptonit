@@ -3,12 +3,12 @@
 {% block content %}
 <section class="page-heading">
   <div>
-    <h1>Исследование цены</h1>
-    <p>Выберите период и посмотрите, как изменился учебный ценовой индекс, насколько сильно он падал и как часто рос.</p>
+    <h1>Исследование рынка</h1>
+    <p>Динамика условного индекса за выбранный период и результаты учебной симуляции торгов.</p>
   </div>
 </section>
 
-<div class="research-notice">Здесь используются отдельные учебные данные за 2025 год. Они нужны для примера анализа и не связаны с текущими котировками в терминале.</div>
+<div class="research-notice">Это отдельные учебные данные за 2025 год. Они не связаны с котировками в торговом терминале.</div>
 
 <nav class="period-switch" aria-label="Период исследования">
   {% for days in periods %}
@@ -36,8 +36,10 @@
 
 <section class="panel chart-report">
   <div class="panel-heading">
-    <h2>Ценовой индекс за {{ stats.days }} дней</h2>
-    <span class="panel-tag">PANDAS · MATPLOTLIB</span>
+    <div>
+      <h2>Ценовой индекс за {{ stats.days }} дней</h2>
+      <span class="panel-subtitle">Данные из crypto_market_data.csv</span>
+    </div>
   </div>
   <img src="/analytics/price.png?days={{ stats.days }}" alt="График учебного ценового индекса за {{ stats.days }} дней" class="report-image">
 </section>
@@ -59,7 +61,52 @@
 </section>
 
 <details class="research-method">
-  <summary>Как сделан расчёт</summary>
-  <p>Pandas читает CSV и выбирает последние {{ stats.days }} строк. NumPy считает долю дней роста, а Matplotlib строит график. Просадка — это отношение текущего индекса к предыдущему максимуму минус 100 %.</p>
+  <summary>Как считались показатели</summary>
+  <p>Для графика взяты последние {{ stats.days }} записей из файла. Изменение цены рассчитано от первого значения периода, дни роста — по сравнению с предыдущим днём, а просадка — от предыдущего максимума.</p>
 </details>
+
+<section class="panel chart-report">
+  <div class="panel-heading">
+    <div>
+      <h2>Результаты {{ simulation.participants }} участников</h2>
+      <span class="panel-subtitle">Учебные результаты из crypto_simulation_results.csv</span>
+    </div>
+  </div>
+  <img src="{{ url_for('simulation_chart') }}" alt="Распределение доходности виртуальных участников" class="report-image">
+</section>
+
+<section class="stat-strip research-stats simulation-stats">
+  <div class="stat-item">
+    <span>Участники с прибылью</span>
+    <strong>{{ simulation.profitable }} <i>/ {{ simulation.participants }}</i></strong>
+    <small>{{ simulation.profitable_share|percent(1, false) }} всех участников</small>
+  </div>
+  <div class="stat-item">
+    <span>Средняя доходность</span>
+    <strong class="{{ 'positive' if simulation.average_profit >= 0 else 'negative' }}">{{ simulation.average_profit|percent }}</strong>
+    <small>Среднее по всем результатам</small>
+  </div>
+  <div class="stat-item">
+    <span>Медианная доходность</span>
+    <strong class="{{ 'positive' if simulation.median_profit >= 0 else 'negative' }}">{{ simulation.median_profit|percent }}</strong>
+    <small>Половина результатов выше, половина ниже</small>
+  </div>
+  <div class="stat-item">
+    <span>Выше стратегии «купить и держать»</span>
+    <strong>{{ simulation.beat_buy_hold }} <i>/ {{ simulation.participants }}</i></strong>
+    <small>Результат стратегии: {{ simulation.buy_hold|percent }}</small>
+  </div>
+</section>
+
+<section class="panel research-facts">
+  <div class="panel-heading"><h2>Вывод по симуляции</h2></div>
+  <div class="research-fact">
+    <b>Средняя доходность не описывает типичный результат</b>
+    <p>Среднее составило {{ simulation.average_profit|percent }}, медиана — {{ simulation.median_profit|percent }}. Результаты участников лежат в диапазоне от {{ simulation.profit_min|percent }} до {{ simulation.profit_max|percent }}.</p>
+  </div>
+  <div class="research-fact">
+    <b>Сравнение со стратегией «купить и держать»</b>
+    <p>{{ simulation.beat_buy_hold }} из {{ simulation.participants }} участников показали результат выше {{ simulation.buy_hold|percent }}. Это учебная симуляция, а не реальные сделки и не прогноз курса.</p>
+  </div>
+</section>
 {% endblock %}

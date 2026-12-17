@@ -3,24 +3,17 @@
 {% block content %}
 <section class="terminal-heading">
   <div>
-    <div class="eyebrow">Рыночные заявки · Котировки обновлены в {{ market_data.updated_at }}</div>
     <h1>Симулятор криптовалютной биржи</h1>
+    <p class="market-status">Котировки: {{ 'CoinGecko' if market_data.is_live else 'учебные данные' }}, обновлены в {{ market_data.updated_at }}</p>
   </div>
   <div class="terminal-actions">
-    <span class="market-source {{ 'live' if market_data.is_live else 'fallback' }}"><span class="status-dot"></span>{{ market_data.source }}</span>
     <a class="icon-button" href="/?symbol={{ selected.symbol }}&refresh=1&side={{ side }}{% if return_to %}&return_to={{ return_to }}{% endif %}" title="Обновить котировки" aria-label="Обновить котировки">
       <svg viewBox="0 0 24 24" fill="none"><path d="M20 11A8 8 0 1 0 19 16M20 5V11H14" stroke="currentColor" stroke-width="1.7"/></svg>
     </a>
   </div>
 </section>
 
-<div class="source-notice {{ 'fallback' if not market_data.is_live else '' }}">{{ market_data.message }}</div>
-
-<section class="simulator-model" aria-label="Как работает симулятор биржи">
-  <span><b>Котировки</b>Цена и недельный график поступают из CoinGecko; при недоступном API используется явно отмеченный резерв.</span>
-  <span><b>Исполнение</b>Рыночная заявка выполняется сразу по текущей цене, без стакана ордеров и проскальзывания.</span>
-  <span><b>Учёт результата</b>С виртуального счёта списывается комиссия, а сделки и позиции сохраняются в SQLite для последующего анализа.</span>
-</section>
+{% if not market_data.is_live %}<div class="source-notice fallback">Не удалось получить котировки CoinGecko. Сейчас показаны учебные цены, сделки остаются виртуальными.</div>{% endif %}
 
 <nav class="asset-tape" aria-label="Выбор криптовалюты">
   {% for asset in assets %}
@@ -35,7 +28,7 @@
 <section class="stat-strip">
   <div class="stat-item"><span>Стоимость портфеля</span><strong>{{ portfolio.equity|money }}</strong><small>Деньги + текущая цена активов</small></div>
   <div class="stat-item"><span>Доступно к сделке</span><strong>{{ portfolio.cash|money }}</strong><small>Виртуальные рубли</small></div>
-  <div class="stat-item"><span>В криптовалюте</span><strong>{{ portfolio.assets_value|money }}</strong><small>{{ portfolio.positions|length }} открытых позиции</small></div>
+  <div class="stat-item"><span>В криптовалюте</span><strong>{{ portfolio.assets_value|money }}</strong><small>Открытых позиций: {{ portfolio.positions|length }}</small></div>
   <div class="stat-item"><span>Результат счёта</span><strong class="{{ 'positive' if portfolio.profit >= 0 else 'negative' }}">{{ '+' if portfolio.profit >= 0 else '' }}{{ portfolio.profit|money }}</strong><small>{{ '+' if portfolio.profit >= 0 else '' }}{{ '%.2f'|format(portfolio.profit_percent) }}% от начальных 100 000 ₽</small></div>
 </section>
 
@@ -43,24 +36,24 @@
   <div class="market-column">
     <section class="panel chart-panel">
       <div class="chart-header">
-        <div class="asset-title"><span class="coin-mark large" style="--coin-color: {{ selected.color }}">{{ selected.symbol[0] }}</span><div><h2>{{ selected.name }} <span>/ RUB</span></h2><p>{{ selected.symbol }}RUB · Спотовый рынок</p></div></div>
+        <div class="asset-title"><span class="coin-mark large" style="--coin-color: {{ selected.color }}">{{ selected.symbol[0] }}</span><div><h2>{{ selected.name }} <span>/ RUB</span></h2><p>{{ selected.symbol }} / RUB, спотовый рынок</p></div></div>
         <div class="current-price"><strong>{{ selected.price|money }}</strong><span class="{{ 'positive' if selected.change_24h >= 0 else 'negative' }}">{{ '+' if selected.change_24h >= 0 else '' }}{{ '%.2f'|format(selected.change_24h) }}% за 24 часа</span></div>
       </div>
-      <div class="chart-toolbar"><span class="active-period">7 ДНЕЙ</span><span>Почасовые значения · {{ selected.history|length }} точек</span></div>
+      <div class="chart-toolbar"><span class="active-period">7 дней</span><span>Почасовые значения, {{ selected.history|length }} точек</span></div>
       <div class="price-chart-wrap">
         <img class="price-image" src="{{ url_for('coin_chart', symbol=selected.symbol) }}" alt="График цены {{ selected.name }} за семь дней">
       </div>
       <div class="ohlc-row">
-        <div><span>МИН. 24Ч</span><b>{{ selected.low_24h|money }}</b></div>
-        <div><span>МАКС. 24Ч</span><b>{{ selected.high_24h|money }}</b></div>
-        <div><span>ОБЪЁМ 24Ч</span><b>{{ (selected.volume_24h|money) if selected.volume_24h else '— в резерве' }}</b></div>
-        <div><span>ИСТОЧНИК</span><b>{{ 'LIVE API' if market_data.is_live else 'УЧЕБНЫЙ' }}</b></div>
+        <div><span>Минимум за 24 часа</span><b>{{ selected.low_24h|money }}</b></div>
+        <div><span>Максимум за 24 часа</span><b>{{ selected.high_24h|money }}</b></div>
+        <div><span>Объём за 24 часа</span><b>{{ (selected.volume_24h|money) if selected.volume_24h else 'Нет данных' }}</b></div>
+        <div><span>Источник цены</span><b>{{ 'CoinGecko' if market_data.is_live else 'Учебные данные' }}</b></div>
       </div>
     </section>
   </div>
 
   <aside class="panel order-panel" id="orderPanel">
-    <div class="panel-heading"><div><span class="section-label">РЫНОЧНАЯ ЗАЯВКА</span><h2>Новая сделка</h2></div><span class="panel-tag">{{ selected.symbol }}</span></div>
+    <div class="panel-heading"><h2>Новая сделка</h2></div>
     <div class="order-tabs" role="group" aria-label="Тип сделки">
       <a class="buy {{ 'active' if side == 'buy' else '' }}" href="/?symbol={{ selected.symbol }}&side=buy{% if return_to %}&return_to={{ return_to }}{% endif %}">Купить</a>
       <a class="sell {{ 'active' if side == 'sell' else '' }}" href="/?symbol={{ selected.symbol }}&side=sell{% if return_to %}&return_to={{ return_to }}{% endif %}">Продать</a>
@@ -89,13 +82,13 @@
       <button class="order-preview-button" type="submit" formaction="{{ url_for('home') }}" formmethod="get">Рассчитать заявку</button>
       <button class="order-submit {{ side }}" type="submit">{{ 'Купить' if side == 'buy' else 'Продать' }} {{ selected.symbol }}</button>
     </form>
-    <p class="order-note"><span>i</span> Заявка исполняется сразу по текущей цене. Это симуляция: ликвидность и проскальзывание реальной биржи не моделируются.</p>
+    <p class="order-note">Заявка исполняется по текущей цене. Стакан заявок и проскальзывание здесь не моделируются.</p>
   </aside>
 </div>
 
 <div class="bottom-grid terminal-history">
   <section class="panel recent-panel">
-    <div class="panel-heading"><div><span class="section-label">ЖУРНАЛ</span><h2>Последние операции</h2></div>{% if recent_trades %}<a class="text-link" href="{{ url_for('history') }}">Все сделки →</a>{% endif %}</div>
+    <div class="panel-heading"><h2>Последние операции</h2>{% if recent_trades %}<a class="text-link" href="{{ url_for('history') }}">Все сделки</a>{% endif %}</div>
     {% if recent_trades %}
     <div class="recent-list">
       {% for trade in recent_trades %}

@@ -4,7 +4,7 @@
 <section class="page-heading">
   <div>
     <h1>Анализ биржевых сделок</h1>
-    <p>Здесь собраны текущее состояние счёта, показатели по каждому активу, комиссии и результаты ваших операций.</p>
+    <p>Сделки, комиссии и результат открытых и закрытых позиций.</p>
   </div>
   <div class="report-actions">
     <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('history') }}">Вся история</a>
@@ -98,7 +98,7 @@
     {% if portfolio_insights.observations %}
       {% for item in portfolio_insights.observations %}
       <div class="personal-insight {{ item.kind }}">
-        <span>{{ 'Обратить внимание' if item.kind == 'warning' else ('Результат' if item.kind == 'good' else 'Наблюдение') }}</span>
+        {% if item.kind == 'warning' %}<span>Обратите внимание</span>{% endif %}
         <p><b>{{ item.title }}</b>{{ item.text }}</p>
       </div>
       {% endfor %}
@@ -259,8 +259,4 @@
   {% endif %}
 </section>
 
-<div class="report-bottom-note">
-  <b>Важно:</b> текущая прибыль или убыток — не оценка вашим способностям.
-  Это результат конкретного момента, выбранных решений, цен и комиссий.
-</div>
 {% endblock %}

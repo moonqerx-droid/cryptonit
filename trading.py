@@ -18,7 +18,7 @@ def make_trade(db, user_id, symbol, side, quantity, price):
     if not math.isfinite(quantity) or not math.isfinite(price) or quantity <= 0 or price <= 0:
         raise TradeError("Количество и цена должны быть положительными числами.")
 
-    # Базовый расчёт сделки: цена умножается на количество, затем считается комиссия.
+    # сумма сделки равна цене, умноженной на количество
     quantity = round(quantity, 8)
     if quantity <= 0:
         raise TradeError("Количество должно быть не меньше 0,00000001.")
@@ -33,7 +33,7 @@ def make_trade(db, user_id, symbol, side, quantity, price):
         ).fetchone()
 
         if side == "buy":
-            # При покупке со счёта списывается стоимость монет и комиссия.
+            # при покупке со счёта списываются цена монет и комиссия
             required = total + fee
             if required > user["cash"] + 1e-8:
                 raise TradeError("Недостаточно виртуальных рублей с учётом комиссии.")
@@ -63,7 +63,7 @@ def make_trade(db, user_id, symbol, side, quantity, price):
                     (user_id, symbol, new_quantity, average_price),
                 )
         else:
-            # При продаже пользователь получает сумму за вычетом комиссии.
+            # при продаже из суммы вычитается комиссия
             owned = position["quantity"] if position else 0.0
             if quantity > owned + 1e-8:
                 raise TradeError("Нельзя продать больше монет, чем есть в портфеле.")

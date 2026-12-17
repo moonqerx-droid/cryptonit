@@ -4,7 +4,7 @@
 <section class="page-heading">
   <div>
     <h1>Что если цены изменятся?</h1>
-    <p>Введите процент и посмотрите, сколько будет стоить ваш текущий портфель. Счёт и сделки при этом не меняются.</p>
+    <p>Укажите изменение цены и посмотрите, как оно повлияет на портфель. Счёт и сделки не изменятся.</p>
   </div>
   <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('portfolio') }}">Открыть портфель</a>
 </section>
@@ -32,7 +32,7 @@
     {% elif account_scenario %}
     <div class="panel-heading">
       <h2>Результат для моего счёта</h2>
-      <span class="panel-tag">{{ account_scenario.change_percent|percent(1) }}</span>
+      <span class="scenario-change">Изменение: {{ account_scenario.change_percent|percent(1) }}</span>
     </div>
     <div class="scenario-result-main">
       <span>Новая стоимость портфеля</span>
@@ -43,7 +43,7 @@
     </div>
     <div class="scenario-details">
       <div><span>Сейчас</span><b>{{ portfolio.equity|money }}</b></div>
-      <div><span>Свободные рубли</span><b>{{ portfolio.cash|money }} · не изменятся</b></div>
+      <div><span>Свободные рубли</span><b>{{ portfolio.cash|money }} (не изменятся)</b></div>
       <div><span>Криптовалюта сейчас</span><b>{{ portfolio.assets_value|money }}</b></div>
       <div><span>Криптовалюта после изменения</span><b>{{ (portfolio.assets_value + account_scenario.difference)|money }}</b></div>
     </div>

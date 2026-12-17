@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}История сделок{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">ЖУРНАЛ ОПЕРАЦИЙ</div>
+    <h1>История сделок</h1>
+    <p>Каждая операция хранит цену на момент сделки и уплаченную комиссию.</p>
+  </div>
+  {% if trades %}<a class="btn btn-outline-light btn-sm" href="{{ url_for('export_trades') }}">Скачать CSV <span>↓</span></a>{% endif %}
+</section>
+
+<form class="filter-bar" method="get">
+  <div>
+    <label for="symbol-filter">Актив</label>
+    <select id="symbol-filter" name="symbol">
+      <option value="">Все активы</option>
+      {% for symbol in asset_meta %}
+      <option value="{{ symbol }}" {{ 'selected' if selected_symbol == symbol else '' }}>{{ symbol }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="side-filter">Операция</label>
+    <select id="side-filter" name="side">
+      <option value="">Покупки и продажи</option>
+      <option value="buy" {{ 'selected' if selected_side == 'buy' else '' }}>Покупка</option>
+      <option value="sell" {{ 'selected' if selected_side == 'sell' else '' }}>Продажа</option>
+    </select>
+  </div>
+  <button class="btn btn-light btn-sm" type="submit">Применить</button>
+  {% if selected_symbol or selected_side %}<a class="reset-filter" href="{{ url_for('history') }}">Сбросить фильтры</a>{% endif %}
+  <div class="filter-summary">Найдено: <b>{{ trades|length }}</b></div>
+</form>
+
+<section class="panel table-panel">
+  {% if trades %}
+  <div class="table-responsive">
+    <table class="table data-table align-middle">
+      <thead>
+        <tr>
+          <th>Дата и время</th>
+          <th>Тип</th>
+          <th>Актив</th>
+          <th class="text-end">Количество</th>
+          <th class="text-end">Цена</th>
+          <th class="text-end">Сумма</th>
+          <th class="text-end">Комиссия</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for trade in trades %}
+        <tr>
+          <td class="muted-cell">{{ trade['created_at'] }}</td>
+          <td><span class="side-label {{ trade['side'] }}">{{ 'Покупка' if trade['side'] == 'buy' else 'Продажа' }}</span></td>
+          <td><span class="asset-code">{{ trade['symbol'] }}</span></td>
+          <td class="text-end numeric">{{ trade['quantity']|coin }}</td>
+          <td class="text-end numeric">{{ trade['price']|money }}</td>
+          <td class="text-end numeric">{{ trade['total']|money }}</td>
+          <td class="text-end numeric muted-cell">{{ trade['fee']|money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-symbol">∅</div>
+    <h2>Операций пока нет</h2>
+    <p>{% if selected_symbol or selected_side %}Попробуйте изменить фильтры.{% else %}Откройте терминал и совершите первую виртуальную покупку.{% endif %}</p>
+    {% if not selected_symbol and not selected_side %}<a class="btn btn-light btn-sm" href="{{ url_for('home') }}">Перейти в терминал</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

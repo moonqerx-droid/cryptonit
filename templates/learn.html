@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Обучение{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <h1>Обучение на практике</h1>
+    <p>Выполните три небольшие сделки на виртуальном счёте, а затем проверьте себя в коротком тесте.</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('home') }}">Свободная торговля</a>
+</section>
+
+<div class="learning-layout">
+  <div class="learning-main">
+    <section class="panel learning-progress-panel">
+      <div class="learning-progress-text"><b>Пройдено шагов: {{ learning.completed }} из 3</b><span>{{ learning.progress_percent }}%</span></div>
+      <div class="progress" role="progressbar" aria-label="Прогресс обучения" aria-valuenow="{{ learning.progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" style="width: {{ learning.progress_percent }}%"></div>
+      </div>
+    </section>
+
+    {% if learning.current_step == 1 %}
+    <section class="panel lesson-panel">
+      <span class="lesson-number">Шаг 1</span>
+      <h2>Совершите первую покупку</h2>
+      <p>Купите любую криптовалюту на небольшую сумму. Необязательно покупать целую монету: количество может быть дробным.</p>
+      <div class="lesson-theory"><b>Что вы узнаете</b><p>Сумма сделки = количество × цена. При покупке дополнительно списывается комиссия 0,2 %, поэтому со счёта уходит немного больше суммы сделки.</p></div>
+      <a class="btn btn-primary" href="/?symbol=BTC&return_to=learn">Перейти к покупке</a>
+    </section>
+    {% elif learning.current_step == 2 %}
+    <section class="panel lesson-panel">
+      <span class="lesson-number">Шаг 1 выполнен</span>
+      <h2>Разберите свою покупку</h2>
+      <div class="lesson-feedback">
+        <p>Вы купили <b>{{ learning.first_buy['quantity']|coin }} {{ learning.first_buy['symbol'] }}</b> за {{ learning.first_buy['total']|money }}.</p>
+        <div><span>Комиссия</span><b>{{ learning.first_buy['fee']|money }}</b></div>
+        <div><span>Всего списано</span><b>{{ (learning.first_buy['total'] + learning.first_buy['fee'])|money }}</b></div>
+      </div>
+      <p>Теперь часть средств хранится в рублях, а часть — в криптовалюте. Стоимость второй части будет меняться вместе с ценой.</p>
+    </section>
+    <section class="panel lesson-panel">
+      <span class="lesson-number">Шаг 2</span>
+      <h2>Продайте половину актива</h2>
+      <p>В терминале выберите «Продать» и нажмите 50 %. Так вы закроете только часть позиции, а оставшиеся монеты сохранятся в портфеле.</p>
+      <div class="lesson-theory"><b>Что вы узнаете</b><p>При продаже комиссия вычитается из полученной суммы. Результат по оставшимся монетам продолжит зависеть от текущей цены.</p></div>
+      <a class="btn btn-primary" href="/?symbol={{ learning.first_buy['symbol'] }}&side=sell&return_to=learn">Перейти к продаже</a>
+    </section>
+    {% elif learning.current_step == 3 %}
+    <section class="panel lesson-panel">
+      <span class="lesson-number">Шаг 2 выполнен</span>
+      <h2>Посмотрите на продажу</h2>
+      <div class="lesson-feedback">
+        <p>Вы продали <b>{{ learning.last_sell['quantity']|coin }} {{ learning.last_sell['symbol'] }}</b> по текущей на тот момент цене.</p>
+        <div><span>Сумма продажи</span><b>{{ learning.last_sell['total']|money }}</b></div>
+        <div><span>Комиссия</span><b>{{ learning.last_sell['fee']|money }}</b></div>
+        <div><span>Зачислено на счёт</span><b>{{ (learning.last_sell['total'] - learning.last_sell['fee'])|money }}</b></div>
+      </div>
+    </section>
+    <section class="panel lesson-panel">
+      <span class="lesson-number">Шаг 3</span>
+      <h2>Добавьте второй актив</h2>
+      <p>Купите немного {{ learning.next_symbol }}. После этого в портфеле будет два актива, а диаграмма покажет, как между ними распределены средства.</p>
+      <div class="lesson-theory"><b>Зачем это нужно</b><p>Распределение средств между активами называют диверсификацией. Оно не гарантирует прибыль, но уменьшает зависимость результата от одной монеты.</p></div>
+      <a class="btn btn-primary" href="/?symbol={{ learning.next_symbol }}&return_to=learn">Купить {{ learning.next_symbol }}</a>
+    </section>
+    {% else %}
+    <section class="panel lesson-panel lesson-complete">
+      <span class="lesson-number">Обучение завершено</span>
+      <h2>Теперь можно перейти к свободным экспериментам</h2>
+      <p>Вы совершили покупку, продали часть актива и добавили в портфель вторую криптовалюту. Самое время посмотреть на общий результат.</p>
+      <div class="lesson-actions">
+        <a class="btn btn-primary" href="{{ url_for('portfolio') }}">Посмотреть портфель</a>
+        <a class="btn btn-outline-secondary" href="{{ url_for('report') }}">Разобрать сделки</a>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="learning-side">
+    <section class="panel learning-steps-panel">
+      <h2>План обучения</h2>
+      {% for step in learning.steps %}
+      <div class="learning-step {{ 'done' if step.done else ('current' if step.number == learning.current_step else '') }}">
+        <span>{{ '✓' if step.done else step.number }}</span>
+        <div><b>{{ step.title }}</b><small>{{ 'Выполнено' if step.done else ('Текущее задание' if step.number == learning.current_step else 'Пока заблокировано') }}</small></div>
+      </div>
+      {% endfor %}
+    </section>
+  </aside>
+</div>
+
+<section class="panel quiz-panel">
+  <div class="panel-heading">
+    <div><h2>Проверьте себя</h2><span class="panel-subtitle">Три вопроса по тому, что вы только что сделали</span></div>
+  </div>
+  {% if quiz %}
+  <div class="quiz-score {{ 'good' if quiz.score == quiz.total else '' }}">
+    Результат: {{ quiz.score }} из {{ quiz.total }}. Ниже отмечены правильные ответы и даны короткие пояснения.
+  </div>
+  {% endif %}
+  <form method="post" action="{{ url_for('learn') }}" class="quiz-form">
+    {% for question in quiz_questions %}
+    {% set result = quiz.results[question.name] if quiz else none %}
+    <fieldset class="quiz-question">
+      <legend>{{ loop.index }}. {{ question.question }}</legend>
+      {% for value, text in question.options %}
+      <label>
+        <input type="radio" name="{{ question.name }}" value="{{ value }}" required {{ 'checked' if result and result.selected == value else '' }}>
+        <span>{{ text }}</span>
+      </label>
+      {% endfor %}
+      {% if result %}
+      <div class="quiz-explanation {{ 'correct' if result.is_correct else 'wrong' }}">
+        <b>{{ 'Верно.' if result.is_correct else 'Правильный ответ: ' + result.correct_text + '.' }}</b>
+        {{ result.explanation }}
+      </div>
+      {% endif %}
+    </fieldset>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">{{ 'Проверить ещё раз' if quiz else 'Проверить ответы' }}</button>
+  </form>
+</section>
+{% endblock %}

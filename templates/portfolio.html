@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Портфель{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <h1>Портфель</h1>
+    <p>Баланс, свободные деньги и все купленные активы на одном экране.</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('confirm_reset') }}">Сбросить счёт</a>
+</section>
+
+<section class="portfolio-balance">
+  <span class="portfolio-balance-label">Общий баланс</span>
+  <strong>{{ portfolio.equity|money }}</strong>
+  <div class="portfolio-result {{ 'positive' if portfolio.profit >= 0 else 'negative' }}">
+    {{ '+' if portfolio.profit >= 0 else '' }}{{ portfolio.profit|money }}
+    <span>{{ portfolio.profit_percent|percent }} за всё время</span>
+  </div>
+  <div class="portfolio-actions">
+    <a class="portfolio-action buy" href="/?symbol=BTC&side=buy">Купить</a>
+    <a class="portfolio-action sell" href="/?symbol={{ portfolio.positions[0].symbol if portfolio.positions else 'BTC' }}&side=sell">Продать</a>
+    <a class="portfolio-report-link" href="{{ url_for('report') }}">Анализ сделок</a>
+  </div>
+</section>
+
+<section class="panel portfolio-list">
+  <div class="portfolio-cash-row">
+    <span class="portfolio-coin cash">₽</span>
+    <div><b>Свободные рубли</b><small>Можно использовать для новой покупки</small></div>
+    <strong>{{ portfolio.cash|money }}</strong>
+  </div>
+
+  <div class="portfolio-section-title">
+    <h2>Криптовалюта</h2>
+    <span>Всего: {{ portfolio.assets_value|money }}</span>
+  </div>
+
+  {% if portfolio.positions %}
+    {% for position in portfolio.positions %}
+    <a class="portfolio-asset-row" href="/?symbol={{ position.symbol }}">
+      <span class="portfolio-coin" style="--coin-color: {{ position.color }}">{{ position.symbol[0] }}</span>
+      <div>
+        <b>{{ position.name }} <span>{{ position.symbol }}</span></b>
+        <small>{{ position.quantity|coin }} {{ position.symbol }} · средняя цена {{ position.average_price|money }}</small>
+      </div>
+      <div class="portfolio-asset-value">
+        <b>{{ position.value|money }}</b>
+        <small class="{{ 'positive' if position.unrealized >= 0 else 'negative' }}">{{ '+' if position.unrealized >= 0 else '' }}{{ position.unrealized|money }}</small>
+      </div>
+    </a>
+    {% endfor %}
+  {% else %}
+  <div class="portfolio-empty">
+    <p>Криптовалюты пока нет. После покупки здесь появятся количество монет, их текущая стоимость и результат.</p>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('home') }}">Совершить первую покупку</a>
+  </div>
+  {% endif %}
+</section>
+
+<p class="portfolio-note">Общий баланс = свободные рубли + стоимость криптовалюты по текущим ценам. Результат считается от начальных 100 000 ₽. Котировки: {{ market_data.source }}.</p>
+{% endblock %}

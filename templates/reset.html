@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Сброс счёта{% endblock %}
+{% block content %}
+<section class="panel confirm-panel">
+  <h1>Сбросить учебный счёт?</h1>
+  <p>Все сделки и открытые позиции будут удалены. На счёте снова появится 100 000 виртуальных рублей, а обучение начнётся с первого задания.</p>
+  <p>Это действие нельзя отменить.</p>
+  <div class="confirm-actions">
+    <form method="post" action="{{ url_for('reset') }}">
+      <button class="btn btn-danger" type="submit">Да, сбросить счёт</button>
+    </form>
+    <a class="btn btn-outline-secondary" href="{{ url_for('home') }}">Отмена</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Исследование{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <h1>Исследование цены</h1>
+    <p>Выберите период и посмотрите, как изменился учебный ценовой индекс, насколько сильно он падал и как часто рос.</p>
+  </div>
+</section>
+
+<div class="research-notice">Здесь используются отдельные учебные данные за 2025 год. Они нужны для примера анализа и не связаны с текущими котировками в терминале.</div>
+
+<nav class="period-switch" aria-label="Период исследования">
+  {% for days in periods %}
+  <a class="{{ 'active' if stats.days == days else '' }}" href="/analytics?days={{ days }}">{{ days }} дней</a>
+  {% endfor %}
+</nav>
+
+<section class="stat-strip research-stats">
+  <div class="stat-item">
+    <span>Изменение цены</span>
+    <strong class="{{ 'positive' if stats.price_change >= 0 else 'negative' }}">{{ stats.price_change|percent }}</strong>
+    <small>{{ stats.date_start }} — {{ stats.date_end }}</small>
+  </div>
+  <div class="stat-item">
+    <span>Максимальная просадка</span>
+    <strong class="negative">{{ stats.max_drawdown|percent(2, false) }}</strong>
+    <small>Самое сильное падение от предыдущего максимума</small>
+  </div>
+  <div class="stat-item">
+    <span>Дней роста</span>
+    <strong>{{ stats.positive_days }} <i>/ {{ stats.counted_days }}</i></strong>
+    <small>{{ stats.positive_share|percent(1, false) }} дней закончились ростом</small>
+  </div>
+</section>
+
+<section class="panel chart-report">
+  <div class="panel-heading">
+    <h2>Ценовой индекс за {{ stats.days }} дней</h2>
+    <span class="panel-tag">PANDAS · MATPLOTLIB</span>
+  </div>
+  <img src="/analytics/price.png?days={{ stats.days }}" alt="График учебного ценового индекса за {{ stats.days }} дней" class="report-image">
+</section>
+
+<section class="panel research-facts">
+  <div class="panel-heading"><h2>Что можно понять из графика</h2></div>
+  <div class="research-fact">
+    <b>Цена не движется только вверх</b>
+    <p>За выбранный период индекс изменился на {{ stats.price_change|percent }}. При этом внутри периода были как рост, так и падения.</p>
+  </div>
+  <div class="research-fact">
+    <b>Просадка показывает риск</b>
+    <p>Значение {{ stats.max_drawdown|percent(2, false) }} означает: в худший момент индекс был ниже предыдущего максимума именно на этот процент.</p>
+  </div>
+  <div class="research-fact">
+    <b>Рост и снижение чередуются</b>
+    <p>Дней с ростом: {{ stats.positive_days }}. Дней со снижением: {{ stats.negative_days }}. Поэтому перед экспериментами полезно проверять возможный убыток на виртуальном счёте.</p>
+  </div>
+</section>
+
+<details class="research-method">
+  <summary>Как сделан расчёт</summary>
+  <p>Pandas читает CSV и выбирает последние {{ stats.days }} строк. NumPy считает долю дней роста, а Matplotlib строит график. Просадка — это отношение текущего индекса к предыдущему максимуму минус 100 %.</p>
+</details>
+{% endblock %}

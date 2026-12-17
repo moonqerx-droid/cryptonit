@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Что если{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <h1>Что если цены изменятся?</h1>
+    <p>Введите процент и посмотрите, сколько будет стоить ваш текущий портфель. Счёт и сделки при этом не меняются.</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('portfolio') }}">Открыть портфель</a>
+</section>
+
+<div class="scenario-layout">
+  <section class="panel scenario-form-panel">
+    <div class="panel-heading"><h2>Условие</h2></div>
+    <form method="get" action="{{ url_for('scenarios') }}" class="scenario-form">
+      <label for="change">Изменение цены всех активов, %</label>
+      <input id="change" name="change" type="number" min="-100" step="1" value="{{ change_input }}" required>
+      <small>Например, −20 означает снижение всех цен на 20 %.</small>
+      <div class="scenario-quick-values" aria-label="Быстрый выбор процента">
+        {% for value in (-20, -10, 10, 20) %}
+        <a href="/scenarios?change={{ value }}">{{ '%+d'|format(value) }} %</a>
+        {% endfor %}
+      </div>
+      <button class="btn btn-primary w-100" type="submit">Рассчитать</button>
+      <p>Это учебный расчёт, а не прогноз курса.</p>
+    </form>
+  </section>
+
+  <section class="panel scenario-result-panel">
+    {% if error %}
+    <div class="empty-state compact"><h2>Не удалось рассчитать</h2><p>{{ error }}</p></div>
+    {% elif account_scenario %}
+    <div class="panel-heading">
+      <h2>Результат для моего счёта</h2>
+      <span class="panel-tag">{{ account_scenario.change_percent|percent(1) }}</span>
+    </div>
+    <div class="scenario-result-main">
+      <span>Новая стоимость портфеля</span>
+      <strong>{{ account_scenario.future_equity|money }}</strong>
+      <small class="{{ 'positive' if account_scenario.difference >= 0 else 'negative' }}">
+        {{ '+' if account_scenario.difference >= 0 else '' }}{{ account_scenario.difference|money }} по сравнению с текущим балансом
+      </small>
+    </div>
+    <div class="scenario-details">
+      <div><span>Сейчас</span><b>{{ portfolio.equity|money }}</b></div>
+      <div><span>Свободные рубли</span><b>{{ portfolio.cash|money }} · не изменятся</b></div>
+      <div><span>Криптовалюта сейчас</span><b>{{ portfolio.assets_value|money }}</b></div>
+      <div><span>Криптовалюта после изменения</span><b>{{ (portfolio.assets_value + account_scenario.difference)|money }}</b></div>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+{% if account_scenario and scenario_positions %}
+<section class="panel scenario-table-panel">
+  <div class="panel-heading"><h2>Расчёт по каждому активу</h2></div>
+  <div class="table-responsive">
+    <table class="table data-table align-middle">
+      <thead><tr><th>Актив</th><th class="text-end">Сейчас</th><th class="text-end">После изменения цены</th></tr></thead>
+      <tbody>
+        {% for position in scenario_positions %}
+        <tr>
+          <td><b>{{ position.symbol }}</b> <span class="muted-cell">{{ position.name }}</span></td>
+          <td class="text-end numeric">{{ position.value|money }}</td>
+          <td class="text-end numeric">{{ position.future_value|money }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% elif account_scenario %}
+<div class="scenario-break-even">В портфеле пока только рубли, поэтому изменение цен не повлияет на баланс. После первой покупки здесь появится расчёт по активам.</div>
+{% endif %}
+{% endblock %}

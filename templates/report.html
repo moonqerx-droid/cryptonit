@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% block title %}Анализ биржевых сделок{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <h1>Анализ биржевых сделок</h1>
+    <p>Здесь собраны текущее состояние счёта, показатели по каждому активу, комиссии и результаты ваших операций.</p>
+  </div>
+  <div class="report-actions">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('history') }}">Вся история</a>
+    {% if trades %}
+    <a class="btn btn-primary btn-sm" href="{{ url_for('export_trades') }}">Скачать CSV</a>
+    {% endif %}
+  </div>
+</section>
+
+{% if learning.current_step != 4 %}
+<div class="source-notice">
+  Обучение пока не завершено: пройдено {{ learning.completed }} из 3 шагов.
+  <a href="{{ url_for('learn') }}">Продолжить обучение</a>
+</div>
+{% endif %}
+
+<section class="stat-strip report-stats">
+  <div class="stat-item">
+    <span>Стоимость счёта</span>
+    <strong>{{ portfolio.equity|money }}</strong>
+    <small>Начальный баланс — 100 000 ₽</small>
+  </div>
+  <div class="stat-item">
+    <span>Текущий результат</span>
+    <strong class="{{ 'positive' if portfolio.profit >= 0 else 'negative' }}">
+      {{ '+' if portfolio.profit >= 0 else '' }}{{ portfolio.profit|money }}
+    </strong>
+    <small>{{ '%.2f'|format(portfolio.profit_percent) }}%</small>
+  </div>
+  <div class="stat-item">
+    <span>Закрытый результат</span>
+    <strong class="{{ 'positive' if trade_analysis.realized_result >= 0 else 'negative' }}">
+      {{ '+' if trade_analysis.realized_result >= 0 else '' }}{{ trade_analysis.realized_result|money }}
+    </strong>
+    <small>Завершённых продаж: {{ trade_analysis.sell_count }}; комиссии учтены</small>
+  </div>
+  <div class="stat-item">
+    <span>Всего комиссий</span>
+    <strong>{{ total_fees|money }}</strong>
+    <small>По {{ trades|length }} сделкам</small>
+  </div>
+</section>
+
+<div class="report-grid">
+  <section class="panel">
+    <div class="panel-heading">
+      <h2>Что есть в портфеле</h2>
+      <a class="text-link" href="{{ url_for('home') }}">Изменить портфель</a>
+    </div>
+    {% if portfolio.positions %}
+    <div class="table-responsive">
+      <table class="table data-table align-middle">
+        <thead>
+          <tr>
+            <th>Актив</th>
+            <th class="text-end">Количество</th>
+            <th class="text-end">Средняя цена</th>
+            <th class="text-end">Стоимость сейчас</th>
+            <th class="text-end">Результат позиции</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for position in portfolio.positions %}
+          <tr>
+            <td>
+              <b>{{ position.symbol }}</b>
+              <span class="muted-cell">{{ position.name }}</span>
+            </td>
+            <td class="text-end numeric">{{ position.quantity|coin }}</td>
+            <td class="text-end numeric">{{ position.average_price|money }}</td>
+            <td class="text-end numeric">{{ position.value|money }}</td>
+            <td class="text-end numeric {{ 'positive' if position.unrealized >= 0 else 'negative' }}">
+              {{ '+' if position.unrealized >= 0 else '' }}{{ position.unrealized|money }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state compact">
+      <h2>Портфель пуст</h2>
+      <p>Начните с учебного задания и совершите первую покупку.</p>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('learn') }}">Перейти к обучению</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="panel report-conclusions report-insights">
+    <div class="panel-heading"><h2>Что видно по моим действиям</h2></div>
+    {% if portfolio_insights.observations %}
+      {% for item in portfolio_insights.observations %}
+      <div class="personal-insight {{ item.kind }}">
+        <span>{{ 'Обратить внимание' if item.kind == 'warning' else ('Результат' if item.kind == 'good' else 'Наблюдение') }}</span>
+        <p><b>{{ item.title }}</b>{{ item.text }}</p>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="empty-state compact">
+      <p>После сделок здесь появятся измеримые наблюдения по вашему счёту.</p>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('learn') }}">Совершить первую сделку</a>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+
+<section class="panel report-history asset-analysis-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Анализ по каждому активу</h2>
+      <span class="panel-subtitle">Все покупки и продажи сгруппированы по криптовалютам</span>
+      {% if trades %}
+      <span class="panel-subtitle">Средняя сделка: {{ trade_analysis.average_trade|money }}</span>
+      {% endif %}
+    </div>
+  </div>
+  {% if trade_analysis.asset_stats %}
+  <div class="table-responsive">
+    <table class="table data-table align-middle">
+      <thead>
+        <tr>
+          <th>Актив</th>
+          <th class="text-end">Сделок</th>
+          <th class="text-end">Покупки</th>
+          <th class="text-end">Продажи</th>
+          <th class="text-end">Оборот</th>
+          <th class="text-end">Комиссии</th>
+          <th class="text-end">Закрытый результат</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for asset in trade_analysis.asset_stats %}
+        <tr>
+          <td><b>{{ asset.symbol }}</b></td>
+          <td class="text-end numeric">{{ asset.trade_count }}</td>
+          <td class="text-end numeric">{{ asset.buy_count }}</td>
+          <td class="text-end numeric">{{ asset.sell_count }}</td>
+          <td class="text-end numeric">{{ asset.turnover|money }}</td>
+          <td class="text-end numeric">
+            {{ asset.fees|money }}
+            <small class="sale-percent">{{ (asset.fees / asset.turnover * 100)|percent(2, false) }} от оборота</small>
+          </td>
+          <td class="text-end numeric {{ 'positive' if asset.realized_result >= 0 else 'negative' }}">
+            {{ '+' if asset.realized_result > 0 else '' }}{{ asset.realized_result|money }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="table-explanation">
+    Оборот — сумма всех сделок без комиссий. Закрытый результат относится только к проданным частям позиций;
+    изменение оставшихся монет показано выше.
+  </p>
+  {% else %}
+  <div class="empty-inline">После первой сделки здесь появятся количество операций, оборот и комиссии по каждому активу.</div>
+  {% endif %}
+</section>
+
+<section class="panel report-history closed-sales-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Результат закрытых продаж</h2>
+      <span class="panel-subtitle">Себестоимость рассчитана по средней цене покупок с учётом комиссий</span>
+    </div>
+  </div>
+  {% if trade_analysis.closed_sales %}
+  <div class="table-responsive">
+    <table class="table data-table align-middle">
+      <thead>
+        <tr>
+          <th>Дата</th>
+          <th>Актив</th>
+          <th class="text-end">Себестоимость</th>
+          <th class="text-end">Получено после комиссии</th>
+          <th class="text-end">Результат</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sale in trade_analysis.closed_sales %}
+        <tr>
+          <td class="muted-cell">{{ sale.created_at }}</td>
+          <td><b>{{ sale.symbol }}</b> {{ sale.quantity|coin }}</td>
+          <td class="text-end numeric">{{ sale.cost_basis|money }}</td>
+          <td class="text-end numeric">{{ sale.proceeds|money }}</td>
+          <td class="text-end numeric {{ 'positive' if sale.result >= 0 else 'negative' }}">
+            {{ '+' if sale.result >= 0 else '' }}{{ sale.result|money }}
+            <small class="sale-percent">{{ sale.result_percent|percent }}</small>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-inline">Закрытых продаж пока нет. После продажи здесь появится её фактический результат, отдельный от изменения открытых позиций.</div>
+  {% endif %}
+</section>
+
+{% if portfolio.assets_value > 0 %}
+<section class="panel report-risk">
+  <div>
+    <h2>Пример риска без прогноза курса</h2>
+    <p>
+      Если стоимость всех криптовалют в портфеле снизится на 20 %, сумма такого снижения составит
+      <b>{{ risk_loss|money }}</b>. При прочих равных условиях стоимость счёта станет
+      <b>{{ (portfolio.equity - risk_loss)|money }}</b>.
+    </p>
+  </div>
+  <a class="btn btn-outline-primary btn-sm" href="/scenarios?change=-20">Проверить другой процент</a>
+</section>
+{% endif %}
+
+<section class="panel report-history">
+  <div class="panel-heading">
+    <h2>Последние операции</h2>
+    {% if trades %}
+    <a class="text-link" href="{{ url_for('history') }}">Фильтры и полная история</a>
+    {% endif %}
+  </div>
+  {% if trades %}
+  <div class="table-responsive">
+    <table class="table data-table align-middle">
+      <thead>
+        <tr>
+          <th>Дата</th>
+          <th>Операция</th>
+          <th>Актив</th>
+          <th class="text-end">Количество</th>
+          <th class="text-end">Сумма</th>
+          <th class="text-end">Комиссия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for trade in trades[:8] %}
+        <tr>
+          <td class="muted-cell">{{ trade['created_at'] }}</td>
+          <td class="{{ 'positive' if trade['side'] == 'buy' else 'negative' }}">
+            {{ 'Покупка' if trade['side'] == 'buy' else 'Продажа' }}
+          </td>
+          <td><b>{{ trade['symbol'] }}</b></td>
+          <td class="text-end numeric">{{ trade['quantity']|coin }}</td>
+          <td class="text-end numeric">{{ trade['total']|money }}</td>
+          <td class="text-end numeric">{{ trade['fee']|money }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-inline">Здесь появятся ваши операции.</div>
+  {% endif %}
+</section>
+
+<div class="report-bottom-note">
+  <b>Важно:</b> текущая прибыль или убыток — не оценка вашим способностям.
+  Это результат конкретного момента, выбранных решений, цен и комиссий.
+</div>
+{% endblock %}
